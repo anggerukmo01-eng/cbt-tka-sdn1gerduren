@@ -175,6 +175,27 @@
     }
   }
 
+  /* Mode latihan (di rumah, 11 Des 2026): ujian latihan boleh aktif
+     bersamaan dengan ujian lain, tanpa peringatan pelanggaran dan tanpa
+     layar penuh paksa. Token ujian yang menentukan peserta masuk ke
+     ujian yang mana. */
+  function ujianLatihan(exam) { return !!(exam && exam.mode_latihan); }
+  function durasiTampil(exam) {
+    if (ujianLatihan(exam)) return 'Tanpa batas waktu';
+    return exam && exam.durasi_menit != null ? exam.durasi_menit + ' menit' : '—';
+  }
+  function jumlahSoalTampil(exam, cadangan) {
+    if (exam && exam.jumlah_soal) return exam.jumlah_soal;
+    if (exam && exam.jumlah_soal_tersedia != null) return exam.jumlah_soal_tersedia;
+    return cadangan != null ? cadangan : '—';
+  }
+  function daftarUjianAktif(data) {
+    if (data && data.ujianAktifList && data.ujianAktifList.length) {
+      return data.ujianAktifList;
+    }
+    return data && data.ujianAktif ? [data.ujianAktif] : [];
+  }
+
   /* ------------------------------ Portal ------------------------------ */
   /* Render keadaan portal dari jawaban portal_status. Dipisah dari fetch
      supaya alurnya bisa diuji tanpa jaringan (tiga keadaan + gagal). */
@@ -205,8 +226,8 @@
 
     aturStatusServer('Server siap', 'status-hijau');
 
-    var ujian = data.ujianAktif;
-    if (!ujian) {
+    var daftarAktif = daftarUjianAktif(data);
+    if (!daftarAktif.length) {
       if (pesan) pesan.textContent = 'Belum ada ujian yang diaktifkan administrator.';
       if (kartu) {
         kartu.innerHTML = '';
@@ -219,30 +240,37 @@
       return;
     }
 
-    /* Ada ujian aktif. */
-    if (pesan) pesan.textContent = 'Ada ujian aktif. Periksa detailnya, lalu tekan MULAI UJIAN.';
+    /* Ada ujian aktif (latihan boleh lebih dari satu bersamaan). */
+    if (pesan) {
+      pesan.textContent = daftarAktif.length > 1
+        ? 'Ada ' + daftarAktif.length + ' ujian/latihan aktif. Tekan MULAI UJIAN, lalu masukkan nomor peserta dan token sesuai mata pelajaran yang dipilih.'
+        : 'Ada ujian aktif. Periksa detailnya, lalu tekan MULAI UJIAN.';
+    }
     if (kartu) {
       kartu.innerHTML = '';
-      var dl = document.createElement('dl');
-      dl.className = 'daftar-ujian';
-      var baris = [
-        ['Ujian', ujian.nama || '—'],
-        ['Mata pelajaran', ujian.nama_mapel || '—'],
-        ['Durasi', (ujian.durasi_menit != null ? ujian.durasi_menit + ' menit' : '—')],
-        ['Jumlah soal', (ujian.jumlah_soal != null ? ujian.jumlah_soal : (data.jumlahSoal != null ? data.jumlahSoal : '—'))],
-        ['Tanggal', formatTanggal(ujian.tanggal) || '—'],
-        ['Waktu', (formatJam(ujian.waktu_mulai) && formatJam(ujian.waktu_selesai))
-          ? formatJam(ujian.waktu_mulai) + ' – ' + formatJam(ujian.waktu_selesai) : '—']
-      ];
-      baris.forEach(function (pasangan) {
-        var dt = document.createElement('dt');
-        dt.textContent = pasangan[0];
-        var dd = document.createElement('dd');
-        dd.textContent = String(pasangan[1]);
-        dl.appendChild(dt);
-        dl.appendChild(dd);
+      daftarAktif.forEach(function (ujian) {
+        var dl = document.createElement('dl');
+        dl.className = 'daftar-ujian';
+        var baris = [
+          ['Ujian', ujian.nama || '—'],
+          ['Mata pelajaran', ujian.nama_mapel || '—'],
+          ['Durasi', durasiTampil(ujian)],
+          ['Jumlah soal', jumlahSoalTampil(ujian, data.jumlahSoal)],
+          ['Tanggal', ujianLatihan(ujian) ? 'Kapan saja' : (formatTanggal(ujian.tanggal) || '—')],
+          ['Waktu', ujianLatihan(ujian) ? 'Kapan saja'
+            : ((formatJam(ujian.waktu_mulai) && formatJam(ujian.waktu_selesai))
+              ? formatJam(ujian.waktu_mulai) + ' – ' + formatJam(ujian.waktu_selesai) : '—')]
+        ];
+        baris.forEach(function (pasangan) {
+          var dt = document.createElement('dt');
+          dt.textContent = pasangan[0];
+          var dd = document.createElement('dd');
+          dd.textContent = String(pasangan[1]);
+          dl.appendChild(dt);
+          dl.appendChild(dd);
+        });
+        kartu.appendChild(dl);
       });
-      kartu.appendChild(dl);
     }
     if (tombol) tombol.disabled = false;
   }
@@ -698,9 +726,9 @@
           ['Kelas', data.participant.kelas || '—'],
           ['Ujian', data.exam.nama],
           ['Mata pelajaran', data.exam.nama_mapel || '—'],
-          ['Durasi', (data.exam.durasi_menit != null ? data.exam.durasi_menit + ' menit' : '—')],
-          ['Jumlah soal', (data.exam.jumlah_soal != null ? data.exam.jumlah_soal : '—')],
-          ['Tanggal', formatTanggal(data.exam.tanggal) || '—']
+          ['Durasi', durasiTampil(data.exam)],
+          ['Jumlah soal', jumlahSoalTampil(data.exam)],
+          ['Tanggal', ujianLatihan(data.exam) ? 'Kapan saja' : (formatTanggal(data.exam.tanggal) || '—')]
         ]);
         var galatK = $('galat-konfirmasi');
         if (galatK) { galatK.textContent = ''; galatK.hidden = true; }
@@ -731,8 +759,9 @@
     var tombol = $('tombol-mulai-ujian');
     if (tombol) { tombol.disabled = true; tombol.textContent = 'Memulai…'; }
     /* Minta layar penuh dari gestur klik ini. Bila ditolak, ujian tetap
-       berjalan — dicatat di panel ruang ujian, bukan diblokir. */
-    mintaLayarPenuh();
+       berjalan — dicatat di panel ruang ujian, bukan diblokir.
+       Mode latihan: tidak ada layar penuh paksa. */
+    if (!ujianLatihan(konfirmasiSementara.exam)) mintaLayarPenuh();
     var k = konfirmasiSementara;
     panggilApi('participant_login', { nama: k.nama, nomor_peserta: k.nomor_peserta, token: k.token })
       .then(function (data) {
@@ -814,8 +843,11 @@
           /* Cuplikan ujian tidak tersimpan (identitas lama): coba ambil
              ujian aktif dari portal bila id-nya cocok dengan sesi. */
           return panggilApi('portal_status', {}).then(function (ps) {
-            if (ps.ujianAktif && ps.ujianAktif.id === data.session.exam_id) {
-              return mulaiDari(ps.ujianAktif);
+            var cocok = daftarUjianAktif(ps).filter(function (e) {
+              return e.id === data.session.exam_id;
+            })[0];
+            if (cocok) {
+              return mulaiDari(cocok);
             }
             hapusIdentitasSesi();
             tampilPesanLanjutkan('Data ujian tersimpan tidak lengkap — mulai ulang dari portal.');
@@ -1354,13 +1386,19 @@
   /* ------------------------------ Deteksi pelanggaran ------------------------------ */
   function perbaruiChipPelanggaran() {
     var chip = $('chip-pelanggaran');
-    if (chip && ujian) {
+    if (!chip) return;
+    if (ujian && ujianLatihan(ujian.exam)) {
+      chip.hidden = true;
+      return;
+    }
+    chip.hidden = false;
+    if (ujian) {
       chip.textContent = 'Pelanggaran: ' + (ujian.session.jumlah_pelanggaran || 0);
     }
   }
 
   function catatPelanggaran(jenis) {
-    if (!ujian || ujian.selesai) return;
+    if (!ujian || ujian.selesai || ujianLatihan(ujian.exam)) return;
     var kini = Date.now();
     if (pelanggaranTerakhir[jenis] && kini - pelanggaranTerakhir[jenis] < DEDUPE_PELANGGARAN_MS) return;
     pelanggaranTerakhir[jenis] = kini;
@@ -2044,24 +2082,28 @@
           var judul = document.createElement('h3');
           judul.textContent = 'Ujian aktif';
           ujianEl.appendChild(judul);
-          if (data.ujianAktif) {
-            var dl = document.createElement('dl');
-            dl.className = 'daftar-ujian';
-            [
-              ['Ujian', data.ujianAktif.nama],
-              ['Mata pelajaran', data.ujianAktif.nama_mapel || '—'],
-              ['Sesi', data.ujianAktif.nama_sesi || '—'],
-              ['Tanggal', formatTanggal(data.ujianAktif.tanggal) || '—'],
-              ['Durasi', (data.ujianAktif.durasi_menit != null ? data.ujianAktif.durasi_menit + ' menit' : '—')]
-            ].forEach(function (pasangan) {
-              var dt = document.createElement('dt');
-              dt.textContent = pasangan[0];
-              var dd = document.createElement('dd');
-              dd.textContent = String(pasangan[1]);
-              dl.appendChild(dt);
-              dl.appendChild(dd);
+          var daftarAktifDasbor = daftarUjianAktif(data);
+          if (daftarAktifDasbor.length) {
+            daftarAktifDasbor.forEach(function (ujianAktif) {
+              var dl = document.createElement('dl');
+              dl.className = 'daftar-ujian';
+              [
+                ['Ujian', ujianAktif.nama],
+                ['Mata pelajaran', ujianAktif.nama_mapel || '—'],
+                ['Sesi', ujianAktif.nama_sesi || '—'],
+                ['Mode', ujianLatihan(ujianAktif) ? 'Latihan' : 'Ujian resmi'],
+                ['Tanggal', ujianLatihan(ujianAktif) ? 'Kapan saja' : (formatTanggal(ujianAktif.tanggal) || '—')],
+                ['Durasi', durasiTampil(ujianAktif)]
+              ].forEach(function (pasangan) {
+                var dt = document.createElement('dt');
+                dt.textContent = pasangan[0];
+                var dd = document.createElement('dd');
+                dd.textContent = String(pasangan[1]);
+                dl.appendChild(dt);
+                dl.appendChild(dd);
+              });
+              ujianEl.appendChild(dl);
             });
-            ujianEl.appendChild(dl);
           } else {
             var p = document.createElement('p');
             p.className = 'teks-redup';
@@ -2644,10 +2686,10 @@
             ? tombolAksi('Nonaktifkan', function () { ubahAktifUjian(e, false); })
             : tombolAksi('Aktifkan', function () { ubahAktifUjian(e, true); });
           return [
-            e.nama, e.nama_mapel || '—', e.nama_sesi || '—',
-            formatTanggal(e.tanggal) || '—',
+            e.nama + (e.mode_latihan ? ' (Latihan)' : ''), e.nama_mapel || '—', e.nama_sesi || '—',
+            e.mode_latihan ? 'Kapan saja' : (formatTanggal(e.tanggal) || '—'),
             (e.waktu_mulai || '') + ' – ' + (e.waktu_selesai || ''),
-            e.durasi_menit != null ? e.durasi_menit + ' mnt' : '—',
+            e.mode_latihan ? 'Tanpa batas' : (e.durasi_menit != null ? e.durasi_menit + ' mnt' : '—'),
             e.jumlah_soal != null ? e.jumlah_soal : '—',
             e.token || '—',
             yaTidak(e.aktif),
@@ -2716,7 +2758,8 @@
     isi.appendChild(buatCheckbox('f-ujian-acak-pilihan', 'Acak urutan pilihan', e ? e.acak_pilihan : false));
     isi.appendChild(kolomForm('Batas percobaan', buatInput('f-ujian-batas', 'number', e ? e.batas_percobaan : 1, '1')));
     isi.appendChild(buatCheckbox('f-ujian-tampilkan', 'Tampilkan hasil ke peserta (publikasi nilai)', e ? e.tampilkan_hasil : false));
-    isi.appendChild(buatCheckbox('f-ujian-aktif', 'Aktif (hanya satu ujian yang bisa aktif)', e ? e.aktif : false));
+    isi.appendChild(buatCheckbox('f-ujian-latihan', 'Mode latihan (boleh aktif bersamaan, pelanggaran tidak dicatat)', e ? e.mode_latihan : false));
+    isi.appendChild(buatCheckbox('f-ujian-aktif', 'Aktif (ujian resmi hanya satu; latihan boleh bersamaan)', e ? e.aktif : false));
     var simpan = document.createElement('button');
     simpan.type = 'button';
     simpan.className = 'tombol-utama tombol-penuh';
@@ -2743,6 +2786,7 @@
         acak_pilihan: centangInput('f-ujian-acak-pilihan'),
         batas_percobaan: parseInt(nilaiInput('f-ujian-batas'), 10) || 1,
         tampilkan_hasil: centangInput('f-ujian-tampilkan'),
+        mode_latihan: centangInput('f-ujian-latihan'),
         aktif: centangInput('f-ujian-aktif')
       };
       if (e) payload.id = e.id;
@@ -3181,7 +3225,9 @@
         [
           ['Server siap', yaTidak(data.serverSiap)],
           ['Akun admin ada', yaTidak(data.hasAdmin)],
-          ['Ujian aktif', data.ujianAktif ? data.ujianAktif.nama : 'Belum ada'],
+          ['Ujian aktif', daftarUjianAktif(data).length
+            ? daftarUjianAktif(data).map(function (e) { return e.nama; }).join('; ')
+            : 'Belum ada'],
           ['Waktu server', formatJam(data.waktuServer) || '—']
         ].forEach(function (pasangan) {
           var dt = document.createElement('dt');
