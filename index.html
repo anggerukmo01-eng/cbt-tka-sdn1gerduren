@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="CBT TKA SDN 1 Gerduren 2026 — portal ujian Tes Kemampuan Akademik untuk peserta didik SD Negeri 1 Gerduren.">
+  <title>CBT TKA SDN 1 GERDUREN 2026</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="config.js"></script>
+  <!-- Pustaka ekspor di-vendor lokal (tanpa CDN saat runtime):
+       SheetJS 0.18.5 + jsPDF 2.5.2, lihat kepala tiap berkas di assets/vendor/. -->
+  <script src="assets/vendor/xlsx.full.min.js"></script>
+  <script src="assets/vendor/jspdf.umd.min.js"></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="lewati" href="#konten-utama">Lewati ke konten utama</a>
+
+  <header class="bar-atas">
+    <div class="bar-atas-isi">
+      <div class="merek">
+        <span class="merek-tanda" aria-hidden="true">G</span>
+        <div class="merek-teks">
+          <strong>CBT TKA SDN 1 GERDUREN 2026</strong>
+          <span id="nama-sekolah-header">SD Negeri 1 Gerduren</span>
+        </div>
+      </div>
+      <p class="status-server" id="status-server" role="status">Memeriksa status server…</p>
+    </div>
+  </header>
+
+  <main id="konten-utama" class="konten" tabindex="-1">
+
+    <!-- ============================ PORTAL PESERTA ============================ -->
+    <section id="tampilan-portal" class="tampilan" aria-labelledby="judul-portal">
+      <div class="portal-rangka">
+        <div class="portal-perkenalan">
+          <h1 id="judul-portal">CBT TKA SDN 1 GERDUREN 2026</h1>
+          <p class="portal-sekolah" id="nama-sekolah-portal">SD Negeri 1 Gerduren</p>
+          <p>Ujian Tes Kemampuan Akademik untuk peserta didik
+             SD Negeri 1 Gerduren, Korwilcam Dindik Purwojati,
+             Kabupaten Banyumas.</p>
+          <p id="portal-pesan" class="portal-pesan" role="status">Memuat status ujian…</p>
+        </div>
+
+        <div class="portal-kartu">
+          <h2>Ujian yang aktif</h2>
+          <div id="kartu-ujian" class="kartu-ujian">
+            <p class="teks-redup">Memuat status ujian…</p>
+          </div>
+          <button type="button" id="tombol-mulai" class="tombol-utama tombol-penuh" disabled>
+            MULAI UJIAN
+          </button>
+          <p id="pesan-mulai" class="pesan-mulai" role="status" hidden></p>
+
+          <div id="blok-lanjutkan" class="blok-lanjutkan" hidden>
+            <p><strong>Anda memiliki sesi ujian yang belum selesai.</strong></p>
+            <p class="teks-redup teks-kecil" id="teks-lanjutkan"></p>
+            <button type="button" id="tombol-lanjutkan" class="tombol-utama tombol-penuh">
+              LANJUTKAN UJIAN
+            </button>
+            <p class="tautan-kembali">
+              <button type="button" id="tombol-hapus-sesi" class="tautan">
+                Hapus sesi tersimpan ini
+              </button>
+            </p>
+            <p id="pesan-lanjutkan" class="galat" role="alert" hidden></p>
+          </div>
+        </div>
+      </div>
+
+      <section class="tata-tertib" aria-labelledby="judul-tata-tertib">
+        <h2 id="judul-tata-tertib">Tata tertib singkat</h2>
+        <ul>
+          <li>Kerjakan ujian sendiri. Jawaban terekam otomatis ke server.</li>
+          <li>Selama ujian, jangan keluar dari layar penuh, jangan pindah tab,
+              dan jangan biarkan jendela ujian kehilangan fokus. Setiap
+              kejadian itu dicatat sebagai pelanggaran dan dilaporkan ke
+              administrator.</li>
+          <li>Peramban biasa tidak dapat mengunci perangkat penuh — tidak bisa
+              memblokir aplikasi lain, tangkapan layar, atau pintasan sistem.
+              Pengawasan pengawas tetap wajib selama ujian berlangsung.</li>
+          <li>Bila koneksi putus, jawaban yang sudah tersimpan tidak hilang;
+              beri tahu pengawas dan ikuti arahannya.</li>
+        </ul>
+      </section>
+
+      <p class="tautan-admin">
+        <button type="button" id="tautan-masuk-admin" class="tautan">
+          Masuk Administrator
+        </button>
+      </p>
+    </section>
+
+    <!-- ============================ MASUK ADMINISTRATOR ============================ -->
+    <section id="tampilan-masuk-admin" class="tampilan" aria-labelledby="judul-masuk-admin" hidden>
+      <div class="masuk-rangka">
+        <h1 id="judul-masuk-admin">Masuk Administrator</h1>
+        <p class="teks-redup">Gunakan nama pengguna dan kata sandi admin yang
+           dibuat administrator sekolah.</p>
+
+        <form id="form-masuk-admin" novalidate>
+          <div class="kolom-form">
+            <label for="masuk-nama">Nama pengguna</label>
+            <input type="text" id="masuk-nama" name="username"
+                   autocomplete="username" required
+                   placeholder="Nama pengguna admin">
+          </div>
+
+          <div class="kolom-form">
+            <label for="masuk-sandi">Kata sandi</label>
+            <input type="password" id="masuk-sandi" name="password"
+                   autocomplete="current-password" required
+                   placeholder="Kata sandi admin">
+          </div>
+
+          <p id="galat-masuk" class="galat" role="alert" hidden></p>
+
+          <button type="submit" id="tombol-masuk" class="tombol-utama tombol-penuh">
+            Masuk
+          </button>
+        </form>
+
+        <p class="tautan-kembali">
+          <button type="button" id="tautan-kembali-portal" class="tautan">
+            &larr; Kembali ke portal peserta
+          </button>
+        </p>
+      </div>
+    </section>
+
+    <!-- ============================ SHELL ADMIN ============================ -->
+    <section id="tampilan-admin" class="tampilan" aria-labelledby="judul-admin" hidden>
+      <div class="admin-bar">
+        <p class="admin-sapaan">Selamat datang, <strong id="nama-admin">Admin</strong></p>
+        <button type="button" id="tombol-keluar" class="tombol-garis">Keluar</button>
+      </div>
+
+      <h1 id="judul-admin">Panel Administrator</h1>
+
+      <div class="admin-rangka">
+        <nav class="admin-nav" aria-label="Menu administrator">
+          <button type="button" class="admin-nav-tombol aktif" data-menu="dasbor">Dasbor</button>
+          <button type="button" class="admin-nav-tombol" data-menu="peserta">Peserta</button>
+          <button type="button" class="admin-nav-tombol" data-menu="mapel">Mata Pelajaran</button>
+          <button type="button" class="admin-nav-tombol" data-menu="soal">Bank Soal</button>
+          <button type="button" class="admin-nav-tombol" data-menu="ujian">Konfigurasi Ujian</button>
+          <button type="button" class="admin-nav-tombol" data-menu="hasil">Hasil Ujian</button>
+          <button type="button" class="admin-nav-tombol" data-menu="pengaturan">Pengaturan</button>
+        </nav>
+
+        <div class="admin-isi">
+
+          <!-- ==================== DASBOR ==================== -->
+          <div id="panel-dasbor" class="panel-admin" role="region" aria-label="Dasbor">
+            <h2>Dasbor</h2>
+            <p id="dasbor-pesan" class="teks-redup" role="status">Memuat data dasbor…</p>
+            <div id="dasbor-statistik" class="stat-grid"></div>
+            <div id="dasbor-ujian-aktif" class="kartu-info"></div>
+            <h3>Riwayat pelanggaran</h3>
+            <div id="dasbor-pelanggaran"></div>
+            <h3>Ekspor hasil ujian</h3>
+            <p class="teks-redup teks-kecil">Rekap dan rincian jawaban seluruh peserta — data yang sama
+               dengan yang tampil di menu Hasil Ujian.</p>
+            <div class="baris-aksi">
+              <button type="button" id="ekspor-xlsx-dasbor" class="tombol-garis">Unduh Excel (.xlsx)</button>
+              <button type="button" id="ekspor-pdf-dasbor" class="tombol-garis">Unduh PDF</button>
+            </div>
+            <p id="dasbor-ekspor-pesan" class="teks-redup teks-kecil" role="status"></p>
+          </div>
+
+          <!-- ==================== PESERTA ==================== -->
+          <div id="panel-peserta" class="panel-admin" role="region" aria-label="Peserta" hidden>
+            <h2>Peserta</h2>
+            <div class="baris-aksi">
+              <button type="button" id="tombol-tambah-peserta" class="tombol-utama">Tambah Peserta</button>
+              <label class="tombol-garis label-berkas" for="impor-peserta-berkas">Impor Peserta (.json)</label>
+              <input type="file" id="impor-peserta-berkas" accept=".json,application/json" class="input-berkas">
+            </div>
+            <p class="teks-redup teks-kecil">Impor: berkas JSON berisi array
+               <code>[{nomor_peserta, nama, kelas, kelompok_sesi}]</code>.
+               Nomor peserta yang sudah ada akan diperbarui.</p>
+            <p id="impor-peserta-hasil" class="teks-kecil" role="status"></p>
+            <p id="peserta-pesan" class="teks-redup" role="status">Memuat daftar peserta…</p>
+            <div class="tabel-gulir"><div id="daftar-peserta"></div></div>
+          </div>
+
+          <!-- ==================== MATA PELAJARAN ==================== -->
+          <div id="panel-mapel" class="panel-admin" role="region" aria-label="Mata pelajaran" hidden>
+            <h2>Mata Pelajaran</h2>
+            <div class="baris-aksi">
+              <button type="button" id="tombol-tambah-mapel" class="tombol-utama">Tambah Mata Pelajaran</button>
+            </div>
+            <p id="mapel-pesan" class="teks-redup" role="status">Memuat daftar mata pelajaran…</p>
+            <div class="tabel-gulir"><div id="daftar-mapel"></div></div>
+          </div>
+
+          <!-- ==================== BANK SOAL ==================== -->
+          <div id="panel-soal" class="panel-admin" role="region" aria-label="Bank soal" hidden>
+            <h2>Bank Soal</h2>
+            <div class="kolom-form">
+              <label for="soal-mapel">Mata pelajaran</label>
+              <select id="soal-mapel" class="input-pilih"></select>
+            </div>
+            <div class="baris-aksi">
+              <button type="button" id="tombol-tambah-soal" class="tombol-utama">Tambah Soal</button>
+              <label class="tombol-garis label-berkas" for="impor-soal-berkas">Impor Bank Soal (…-IMPOR.json)</label>
+              <input type="file" id="impor-soal-berkas" accept=".json,application/json" class="input-berkas">
+            </div>
+            <p class="teks-redup teks-kecil">Impor: berkas <code>*-IMPOR.json</code> dengan
+               <code>soal: [{nomor, tipe, pertanyaan, pilihan: [{label, teks}],
+               kunciPilihan: [], kunciTeks: [], bobot, kategori, gambar}]</code>
+               ke mata pelajaran yang dipilih di atas. Soal dengan nomor yang
+               sama akan diperbarui.</p>
+            <p id="impor-soal-hasil" class="teks-kecil" role="status"></p>
+            <p id="soal-pesan" class="teks-redup" role="status">Memuat daftar soal…</p>
+            <div class="tabel-gulir"><div id="daftar-soal"></div></div>
+          </div>
+
+          <!-- ==================== KONFIGURASI UJIAN ==================== -->
+          <div id="panel-ujian" class="panel-admin" role="region" aria-label="Konfigurasi ujian" hidden>
+            <h2>Konfigurasi Ujian</h2>
+            <p class="teks-redup teks-kecil">Hanya satu ujian yang bisa aktif.
+               Mengaktifkan ujian lain akan menonaktifkan ujian yang sedang aktif.</p>
+            <div class="baris-aksi">
+              <button type="button" id="tombol-tambah-ujian" class="tombol-utama">Tambah Ujian</button>
+            </div>
+            <p id="ujian-pesan" class="teks-redup" role="status">Memuat daftar ujian…</p>
+            <div class="tabel-gulir"><div id="daftar-ujian-admin"></div></div>
+          </div>
+
+          <!-- ==================== HASIL UJIAN ==================== -->
+          <div id="panel-hasil" class="panel-admin" role="region" aria-label="Hasil ujian" hidden>
+            <h2>Hasil Ujian</h2>
+            <div class="kolom-form">
+              <label for="hasil-ujian-filter">Ujian</label>
+              <select id="hasil-ujian-filter" class="input-pilih"></select>
+            </div>
+            <div id="hasil-publikasi" class="baris-aksi"></div>
+            <p id="hasil-pesan" class="teks-redup" role="status">Memuat hasil ujian…</p>
+            <div class="tabel-gulir"><div id="daftar-hasil"></div></div>
+            <h3>Ekspor hasil ujian</h3>
+            <p class="teks-redup teks-kecil">Data ekspor sama dengan rekap di atas
+               (untuk ujian yang dipilih).</p>
+            <div class="baris-aksi">
+              <button type="button" id="ekspor-xlsx-hasil" class="tombol-garis">Unduh Excel (.xlsx)</button>
+              <button type="button" id="ekspor-pdf-hasil" class="tombol-garis">Unduh PDF</button>
+            </div>
+            <p id="hasil-ekspor-pesan" class="teks-redup teks-kecil" role="status"></p>
+          </div>
+
+          <!-- ==================== PENGATURAN ==================== -->
+          <div id="panel-pengaturan" class="panel-admin" role="region" aria-label="Pengaturan" hidden>
+            <h2>Pengaturan</h2>
+            <div class="kolom-form">
+              <label for="pengaturan-nama">Nama sekolah</label>
+              <input type="text" id="pengaturan-nama" autocomplete="off"
+                     placeholder="SD Negeri 1 Gerduren">
+            </div>
+            <div class="baris-aksi">
+              <button type="button" id="tombol-simpan-pengaturan" class="tombol-utama">Simpan Nama Sekolah</button>
+            </div>
+            <p id="pengaturan-pesan" class="teks-redup" role="status"></p>
+            <h3>Status server</h3>
+            <div id="pengaturan-status" class="kartu-info">
+              <p class="teks-redup">Memuat status server…</p>
+            </div>
+            <h3>Panduan singkat admin</h3>
+            <ol class="panduan-admin">
+              <li>Tambahkan mata pelajaran, lalu isi bank soalnya (tambah satu
+                  per satu atau impor berkas <code>*-IMPOR.json</code>).</li>
+              <li>Tambahkan peserta (satu per satu atau impor JSON).</li>
+              <li>Buat konfigurasi ujian, isi token ujian, lalu tekan
+                  <strong>Aktifkan</strong> — hanya satu ujian yang aktif.</li>
+              <li>Bagikan token ujian kepada peserta. Peserta masuk dari
+                  portal dan mengerjakan ujian.</li>
+              <li>Di menu Hasil Ujian: nilai uraian yang dijawab, lalu
+                  publikasikan nilai bila sudah final. Selama nilai
+                  dipublikasikan, penilaian uraian terkunci.</li>
+              <li>Unduh rekap dan rincian jawaban sebagai Excel atau PDF
+                  dari Dasbor atau menu Hasil Ujian.</li>
+            </ol>
+            <p class="teks-redup teks-kecil">Pengaturan ini tidak menyimpan
+               kunci apa pun. Kunci server hanya ada di database dan tidak
+               pernah tampil di sini.</p>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================ IDENTITAS PESERTA (D-2) ============================ -->
+    <section id="tampilan-identitas" class="tampilan" aria-labelledby="judul-identitas" hidden>
+      <div class="masuk-rangka">
+        <h1 id="judul-identitas">Identitas Peserta</h1>
+        <p class="teks-redup">Isi nama, nomor peserta, dan token ujian yang
+           diberikan pengawas.</p>
+
+        <form id="form-identitas" novalidate>
+          <div class="kolom-form">
+            <label for="identitas-nama">Nama lengkap</label>
+            <input type="text" id="identitas-nama" name="nama"
+                   autocomplete="name" required
+                   placeholder="Nama lengkap sesuai daftar peserta">
+          </div>
+
+          <div class="kolom-form">
+            <label for="identitas-nomor">Nomor peserta</label>
+            <input type="text" id="identitas-nomor" name="nomor_peserta"
+                   autocomplete="off" required
+                   placeholder="Nomor peserta">
+          </div>
+
+          <div class="kolom-form">
+            <label for="identitas-token">Token ujian</label>
+            <input type="text" id="identitas-token" name="token"
+                   autocomplete="off" required
+                   placeholder="Token ujian">
+          </div>
+
+          <p id="galat-identitas" class="galat" role="alert" hidden></p>
+
+          <button type="submit" id="tombol-periksa-identitas" class="tombol-utama tombol-penuh">
+            Periksa Identitas
+          </button>
+        </form>
+
+        <p class="tautan-kembali">
+          <button type="button" id="tautan-batal-identitas" class="tautan">
+            &larr; Kembali ke portal
+          </button>
+        </p>
+      </div>
+    </section>
+
+    <!-- ============================ KONFIRMASI IDENTITAS (D-2) ============================ -->
+    <section id="tampilan-konfirmasi" class="tampilan" aria-labelledby="judul-konfirmasi" hidden>
+      <div class="masuk-rangka">
+        <h1 id="judul-konfirmasi">Konfirmasi Identitas</h1>
+        <p class="teks-redup">Pastikan data berikut benar sebelum memulai
+           ujian. Setelah menekan <strong>Mulai Ujian</strong>, waktu ujian
+           mulai berjalan.</p>
+
+        <dl id="daftar-konfirmasi" class="daftar-ujian"></dl>
+
+        <p id="galat-konfirmasi" class="galat" role="alert" hidden></p>
+
+        <button type="button" id="tombol-mulai-ujian" class="tombol-utama tombol-penuh">
+          Mulai Ujian
+        </button>
+
+        <p class="tautan-kembali">
+          <button type="button" id="tautan-batal-konfirmasi" class="tautan">
+            &larr; Batal
+          </button>
+        </p>
+      </div>
+    </section>
+
+    <!-- ============================ RUANG UJIAN (D-2) ============================ -->
+    <section id="tampilan-ujian" class="tampilan tampilan-ujian" aria-labelledby="judul-ujian" hidden>
+      <h1 id="judul-ujian" class="judul-sembunyi">Ruang Ujian</h1>
+
+      <div class="ujian-bilah" id="ujian-bilah">
+        <div class="ujian-bilah-info">
+          <strong id="ujian-judul-bilah">Ujian</strong>
+          <span id="ujian-peserta-bilah" class="teks-kecil"></span>
+        </div>
+        <div class="ujian-chip">
+          <span id="chip-timer" class="chip chip-timer" role="timer">Sisa --:--</span>
+          <span id="chip-sinkron" class="chip chip-sinkron-tersimpan" role="status">Tersimpan</span>
+          <span id="chip-koneksi" class="chip chip-koneksi-memeriksa" role="status">Memeriksa…</span>
+          <span id="chip-pelanggaran" class="chip chip-pelanggaran">Pelanggaran: 0</span>
+          <button type="button" id="tombol-selesai" class="tombol-utama tombol-selesai">Selesai</button>
+        </div>
+      </div>
+
+      <p id="spanduk-luring" class="spanduk-luring" role="alert" hidden></p>
+      <p id="catatan-layar-penuh" class="catatan-layar-penuh" hidden></p>
+
+      <div class="ujian-rangka">
+        <div class="ujian-soal" id="ujian-soal">
+          <p class="ujian-nomor" id="soal-nomor"></p>
+          <p id="soal-tanda" class="soal-tanda" hidden>Soal ini ditandai ragu.</p>
+          <div id="soal-isi"></div>
+          <div class="ujian-aksi-soal">
+            <button type="button" id="tombol-sebelumnya" class="tombol-garis">Sebelumnya</button>
+            <button type="button" id="tombol-tandai" class="tombol-garis">Tandai Ragu</button>
+            <button type="button" id="tombol-berikutnya" class="tombol-garis">Berikutnya</button>
+          </div>
+        </div>
+
+        <aside class="ujian-nav" aria-label="Navigasi soal">
+          <h2>Navigasi Soal</h2>
+          <div id="nav-grid" class="nav-grid"></div>
+          <ul class="legenda">
+            <li><span class="legenda-contoh nav-belum"></span> Belum dijawab</li>
+            <li><span class="legenda-contoh nav-dijawab"></span> Dijawab</li>
+            <li><span class="legenda-contoh nav-ditandai"></span> Ditandai ragu</li>
+            <li><span class="legenda-contoh nav-aktif"></span> Sedang dibuka</li>
+          </ul>
+          <div class="nav-status">
+            <p id="nav-ringkasan" class="teks-kecil"></p>
+            <p id="nav-sinkron-rinci" class="teks-kecil"></p>
+            <button type="button" id="tombol-kirim-ulang" class="tombol-garis tombol-penuh" hidden>
+              Kirim Ulang Jawaban
+            </button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ============================ UJIAN SELESAI (D-2) ============================ -->
+    <section id="tampilan-selesai" class="tampilan" aria-labelledby="judul-selesai" hidden>
+      <div class="masuk-rangka">
+        <h1 id="judul-selesai">Ujian Selesai</h1>
+        <p id="selesai-pesan">Jawaban Anda sudah terkirim dan terkunci.</p>
+
+        <dl id="daftar-selesai" class="daftar-ujian"></dl>
+
+        <p id="selesai-nilai" class="portal-pesan"></p>
+
+        <p class="tautan-kembali">
+          <button type="button" id="tautan-selesai-portal" class="tautan">
+            Kembali ke Portal
+          </button>
+        </p>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="kaki">
+    <p>CBT TKA SDN 1 GERDUREN 2026 &middot; SD Negeri 1 Gerduren</p>
+  </footer>
+
+  <!-- Dialog konfirmasi selesai (D-2) -->
+  <div id="modal-selesai" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="modal-selesai-judul">
+    <div class="modal-isi">
+      <h2 id="modal-selesai-judul">Apakah Anda yakin ingin menyelesaikan ujian?</h2>
+      <dl id="daftar-modal-selesai" class="daftar-ujian"></dl>
+      <p id="modal-selesai-pelanggaran" class="teks-redup"></p>
+      <p id="galat-kirim" class="galat" role="alert" hidden></p>
+      <div class="modal-aksi">
+        <button type="button" id="tombol-batal-selesai" class="tombol-garis">Batal</button>
+        <button type="button" id="tombol-konfirmasi-selesai" class="tombol-utama">Ya, Selesaikan Ujian</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Gambar soal diperbesar (D-2) -->
+  <div id="modal-gambar" class="modal" hidden role="dialog" aria-modal="true" aria-label="Gambar soal diperbesar">
+    <div class="modal-isi modal-gambar-isi">
+      <img id="gambar-besar" alt="Gambar soal diperbesar">
+      <div class="modal-aksi">
+        <button type="button" id="tombol-tutup-gambar" class="tombol-garis">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal admin serbaguna (D-3): formulir tambah/ubah + rincian jawaban -->
+  <div id="modal-admin" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="modal-admin-judul">
+    <div class="modal-isi modal-admin-isi">
+      <h2 id="modal-admin-judul">Formulir</h2>
+      <div id="modal-admin-isi"></div>
+      <p id="modal-admin-galat" class="galat" role="alert" hidden></p>
+      <div class="modal-aksi">
+        <button type="button" id="tombol-tutup-modal-admin" class="tombol-garis">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
