@@ -3,8 +3,10 @@
  * Vanilla JS, tanpa build step, tanpa CDN. Data lewat SATU fungsi RPC
  * `api` di Supabase (POST /rest/v1/rpc/api) untuk semua operasi yang butuh
  * otorisasi/kunci jawaban, DITAMBAH akses tabel langsung anon yang diizinkan
- * 02-rls.sql pada irisan D-2 (baca subjects/questions/question_options aktif;
- * upsert answers/question_time_logs). Anon TIDAK PERNAH membaca
+ * 02-rls.sql pada irisan D-2 (baca subjects/questions/question_options aktif).
+ * Simpan jawaban/waktu DULU lewat upsert REST, kini lewat RPC save_answer /
+ * save_waktu_soal (upsert REST tidak pernah jalan live: butuh policy SELECT
+ * yang sengaja tidak ada pada tabel jawaban). Anon TIDAK PERNAH membaca
  * answer_keys, exam_sessions, answers, results, participants, atau exams
  * secara langsung — pemulihan jawaban HANYA lewat RPC recover_session.
  *
@@ -12,7 +14,7 @@
  *   D-1: portal_status, admin_login, me
  *   D-2: confirm_participant, participant_login, start_exam,
  *        recover_session, submit_exam, log_violation, hasil_saya,
- *        portal_status (cek koneksi)
+ *        save_answer, save_waktu_soal, portal_status (cek koneksi)
  *
  * Sesi admin disimpan di sessionStorage (hilang saat tab ditutup).
  * Identitas sesi PESERTA disimpan di localStorage (hanya nomor peserta +
@@ -79,8 +81,10 @@
   /* ------------------------------ Klien RPC ------------------------------ */
   /* Jalur RPC ke Supabase. Satu-satunya jalur untuk operasi yang butuh
      otorisasi atau kunci jawaban. Akses tabel langsung (D-2) hanya untuk
-     baca soal aktif + tulis jawaban/waktu sesuai RLS — lihat restGet /
-     restUpsert di bawah. */
+     baca soal aktif (restGet di bawah) — tulis jawaban/waktu DULU lewat
+     restUpsert, kini lewat RPC save_answer / save_waktu_soal karena
+     upsert REST tidak pernah jalan live (butuh policy SELECT yang sengaja
+     tidak ada pada tabel jawaban). */
   function panggilApi(aksi, payload, token) {
     var url = String(KONFIG.SUPABASE_URL || '').replace(/\/$/, '') + '/rest/v1/rpc/api';
     return fetch(url, {
@@ -473,24 +477,10 @@
       });
   }
 
-  /* Upsert PostgREST: on_conflict + resolution=merge-duplicates. Dipakai
-     HANYA untuk answers dan question_time_logs. */
-  function restUpsert(tabel, baris, onConflict) {
-    var kepala = kepalaRest();
-    kepala.Prefer = 'resolution=merge-duplicates,return=minimal';
-    return fetch(restDasar() + tabel + '?on_conflict=' + encodeURIComponent(onConflict), {
-      method: 'POST',
-      headers: kepala,
-      body: JSON.stringify(baris)
-    }).then(function (res) {
-      if (!res.ok) {
-        var galat = new Error('HTTP ' + res.status);
-        galat.code = 'HTTP_' + res.status;
-        throw galat;
-      }
-      return null;
-    });
-  }
+  /* restUpsert DIHAPUS 11 Des 2026: simpan jawaban/waktu kini lewat RPC
+     save_answer / save_waktu_soal (lihat kirimAntrean dan
+     simpanWaktuSoalAktif). Upsert REST tidak pernah jalan live karena
+     butuh policy SELECT yang sengaja tidak ada pada tabel jawaban. */
 
   /* ------------------------------ Fungsi murni (diuji unit) ------------------------------ */
   /* mulberry32 — PRNG kecil yang deterministik untuk satu seed. */
@@ -1235,13 +1225,14 @@
     perbaruiStatusSinkron();
     var tugas = ids.map(function (qid) {
       var item = antrean[qid];
-      return restUpsert('answers', {
+      return panggilApi('save_answer', {
+        nomor_peserta: ujian.kredensial.nomor_peserta,
+        token: ujian.kredensial.token,
         session_id: ujian.session.id,
         question_id: parseInt(qid, 10),
         jawaban_json: item.jawaban_json,
-        ditandai: !!item.ditandai,
-        updated_at: new Date().toISOString()
-      }, 'session_id,question_id')
+        ditandai: !!item.ditandai
+      })
         .then(function () { delete antrean[qid]; })
         .catch(function () { sinkronGagal = true; });
     });
@@ -1306,7 +1297,15 @@
       ujian.waktuTerkirim[qid] = true;
       /* Gagal kirim waktu tidak mengganggu ujian; total lokal tetap
          tersimpan dan dikirim lagi saat pindah soal / berkala. */
-      restUpsert('question_time_logs', baris, 'session_id,question_id')
+      panggilApi('save_waktu_soal', {
+        nomor_peserta: ujian.kredensial.nomor_peserta,
+        token: ujian.kredensial.token,
+        session_id: baris.session_id,
+        question_id: baris.question_id,
+        total_detik: baris.total_detik,
+        pertama_dibuka_at: baris.pertama_dibuka_at || null,
+        terakhir_dibuka_at: baris.terakhir_dibuka_at
+      })
         .catch(function () { /* abaikan */ });
     }
     if (pindah) {
