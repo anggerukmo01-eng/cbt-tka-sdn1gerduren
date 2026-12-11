@@ -133,6 +133,7 @@ p { margin: 0 0 12px; }
   box-shadow: 0 2px 8px rgba(30, 58, 95, 0.08);
 }
 .kartu-ujian { margin-bottom: 16px; }
+.tombol-pilih-ujian { margin-top: 12px; }
 .kartu-ujian .daftar-ujian + .daftar-ujian,
 #dasbor-ujian-aktif .daftar-ujian + .daftar-ujian {
   margin-top: 14px;

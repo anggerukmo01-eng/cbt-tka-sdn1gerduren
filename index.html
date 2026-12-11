@@ -293,7 +293,7 @@
     <section id="tampilan-identitas" class="tampilan" aria-labelledby="judul-identitas" hidden>
       <div class="masuk-rangka">
         <h1 id="judul-identitas">Identitas Peserta</h1>
-        <p class="teks-redup">Isi nama, nomor peserta, dan token ujian yang
+        <p class="teks-redup" id="petunjuk-identitas">Isi nama, nomor peserta, dan token ujian yang
            diberikan pengawas.</p>
 
         <form id="form-identitas" novalidate>
@@ -311,7 +311,7 @@
                    placeholder="Nomor peserta">
           </div>
 
-          <div class="kolom-form">
+          <div class="kolom-form" id="kolom-token">
             <label for="identitas-token">Token ujian</label>
             <input type="text" id="identitas-token" name="token"
                    autocomplete="off" required

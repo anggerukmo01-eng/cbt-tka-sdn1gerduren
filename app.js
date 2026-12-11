@@ -220,7 +220,7 @@
         p.textContent = 'Server belum dikonfigurasi administrator — hubungi administrator.';
         kartu.appendChild(p);
       }
-      if (tombol) tombol.disabled = true;
+      if (tombol) tombol.disabled = true; tombol.hidden = false;
       return;
     }
 
@@ -236,15 +236,18 @@
         p2.textContent = 'Belum ada ujian yang diaktifkan administrator.';
         kartu.appendChild(p2);
       }
-      if (tombol) tombol.disabled = true;
+      if (tombol) tombol.disabled = true; tombol.hidden = false;
       return;
     }
 
-    /* Ada ujian aktif (latihan boleh lebih dari satu bersamaan). */
+    /* Ada ujian aktif (latihan boleh lebih dari satu bersamaan). Siswa
+       memilih mata pelajaran lewat tombol pada kartunya; latihan tidak
+       perlu token, ujian resmi tetap memakai token. */
+    var semuaLatihan = daftarAktif.every(function (e) { return ujianLatihan(e); });
     if (pesan) {
-      pesan.textContent = daftarAktif.length > 1
-        ? 'Ada ' + daftarAktif.length + ' ujian/latihan aktif. Tekan MULAI UJIAN, lalu masukkan nomor peserta dan token sesuai mata pelajaran yang dipilih.'
-        : 'Ada ujian aktif. Periksa detailnya, lalu tekan MULAI UJIAN.';
+      pesan.textContent = semuaLatihan
+        ? 'Pilih mata pelajaran yang mau dilatih, lalu isi nama dan nomor peserta. Tidak perlu token.'
+        : 'Ada ujian aktif. Periksa detailnya, lalu tekan tombol mulai pada kartunya.';
     }
     if (kartu) {
       kartu.innerHTML = '';
@@ -270,9 +273,33 @@
           dl.appendChild(dd);
         });
         kartu.appendChild(dl);
+        var tombolPilih = document.createElement('button');
+        tombolPilih.type = 'button';
+        tombolPilih.className = 'tombol-utama tombol-penuh tombol-pilih-ujian';
+        tombolPilih.textContent = ujianLatihan(ujian)
+          ? 'Mulai Latihan ' + (ujian.nama_mapel || '')
+          : 'MULAI UJIAN';
+        tombolPilih.addEventListener('click', function () { bukaIdentitas(ujian); });
+        kartu.appendChild(tombolPilih);
       });
     }
-    if (tombol) tombol.disabled = false;
+    if (tombol) { tombol.disabled = true; tombol.hidden = true; }
+
+    /* Tautan langsung dari website sekolah: ?mapel=BIN|MTK membuka
+       formulir identitas latihan mata pelajaran itu. */
+    if (!tautanMapelDiproses) {
+      tautanMapelDiproses = true;
+      try {
+        var kodeMapel = new URLSearchParams(window.location.search).get('mapel');
+        if (kodeMapel) {
+          var cocok = daftarAktif.filter(function (e) {
+            return ujianLatihan(e) &&
+              String(e.kode_mapel || '').toUpperCase() === kodeMapel.toUpperCase();
+          })[0];
+          if (cocok) bukaIdentitas(cocok);
+        }
+      } catch (e) { /* abaikan */ }
+    }
   }
 
   function renderPortalGagal() {
@@ -290,7 +317,7 @@
       kartu.appendChild(p);
     }
     var tombol = $('tombol-mulai');
-    if (tombol) tombol.disabled = true;
+    if (tombol) tombol.disabled = true; tombol.hidden = false;
     var pesanMulai = $('pesan-mulai');
     if (pesanMulai) pesanMulai.hidden = true;
   }
@@ -608,6 +635,8 @@
   /* ------------------------------ Keadaan ruang ujian ------------------------------ */
   var ujian = null; /* state ruang ujian aktif (lihat masukRuangUjian) */
   var konfirmasiSementara = null; /* kredensial + peserta + ujian sebelum mulai */
+  var pilihanUjian = null; /* ujian yang dipilih di portal (latihan tanpa token) */
+  var tautanMapelDiproses = false; /* ?mapel=BIN|MTK hanya sekali */
   var antrean = {}; /* question_id -> {jawaban_json, ditandai}, HANYA di memori */
   var sedangMenyimpan = 0;
   var sinkronGagal = false;
@@ -623,7 +652,9 @@
   function pesanUntukKodePeserta(kode, pesanAsli) {
     switch (kode) {
       case 'KREDENSIAL_SALAH':
-        return 'Nama, nomor peserta, atau token ujian salah.';
+        return ujianLatihan(pilihanUjian)
+          ? 'Nama lengkap atau nomor peserta salah. Periksa kembali isian Anda.'
+          : 'Nama, nomor peserta, atau token ujian salah.';
       case 'BATAS_PERCOBAAN_HABIS':
         return 'Batas percobaan ujian sudah habis.';
       case 'SUDAH_SELESAI':
@@ -689,10 +720,22 @@
   }
 
   /* ------------------------------ Identitas -> konfirmasi -> mulai ------------------------------ */
-  function bukaIdentitas() {
+  function bukaIdentitas(ujianDipilih) {
     konfirmasiSementara = null;
+    pilihanUjian = ujianDipilih || null;
     var galat = $('galat-identitas');
     if (galat) { galat.textContent = ''; galat.hidden = true; }
+    var latihan = ujianLatihan(pilihanUjian);
+    teks($('judul-identitas'), pilihanUjian
+      ? (latihan ? 'Latihan ' + (pilihanUjian.nama_mapel || '') : pilihanUjian.nama)
+      : 'Identitas Peserta');
+    teks($('petunjuk-identitas'), latihan
+      ? 'Isi nama lengkap dan nomor peserta. Tidak perlu token.'
+      : 'Isi nama, nomor peserta, dan token ujian yang diberikan pengawas.');
+    var kolomToken = $('kolom-token');
+    if (kolomToken) kolomToken.hidden = latihan;
+    var inputToken = $('identitas-token');
+    if (inputToken) inputToken.required = !latihan;
     tampilkan('tampilan-identitas');
     var nama = $('identitas-nama');
     if (nama) nama.focus();
@@ -704,9 +747,17 @@
     if (galat) { galat.textContent = ''; galat.hidden = true; }
     var nama = $('identitas-nama') ? $('identitas-nama').value.trim() : '';
     var nomor = $('identitas-nomor') ? $('identitas-nomor').value.trim() : '';
-    var token = $('identitas-token') ? $('identitas-token').value.trim() : '';
+    /* Latihan tanpa token: pilihan mata pelajaran di portal menjadi
+       penanda 'LATIHAN:<id>' yang dikenali server. Ujian resmi tetap
+       memakai token yang diketik peserta. */
+    var latihan = ujianLatihan(pilihanUjian);
+    var token = latihan
+      ? 'LATIHAN:' + pilihanUjian.id
+      : ($('identitas-token') ? $('identitas-token').value.trim() : '');
     if (!nama || !nomor || !token) {
-      tampilGalatIdentitas('Nama, nomor peserta, dan token ujian wajib diisi.');
+      tampilGalatIdentitas(latihan
+        ? 'Nama lengkap dan nomor peserta wajib diisi.'
+        : 'Nama, nomor peserta, dan token ujian wajib diisi.');
       return;
     }
     var tombol = $('tombol-periksa-identitas');
